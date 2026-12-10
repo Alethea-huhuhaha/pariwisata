@@ -286,9 +286,47 @@
 
     /* ================= FILTER DESTINASI ================= */
     (function initFilters() {
-        const buttons = Array.prototype.slice.call(document.querySelectorAll('.filter'));
+        const filterBar = document.querySelector('.dest-filters');
         const cards = Array.prototype.slice.call(document.querySelectorAll('.dest-card'));
-        if (buttons.length === 0 || cards.length === 0) return;
+        if (!filterBar || cards.length === 0) return;
+
+        function regionFrom(text) {
+            // "Bakauheni, Lampung Selatan" -> "Lampung Selatan"
+            // "Pesawaran, Lampung" -> "Pesawaran"
+            const parts = text.split(',')
+                .map(function (part) { return part.trim(); })
+                .filter(function (part) { return part && part.toLowerCase() !== 'lampung'; });
+            return parts.pop() || '';
+        }
+
+        function toSlug(text) {
+            return text.toLowerCase().replace(/\s+/g, '-');
+        }
+
+        const regions = [];
+
+        cards.forEach(function (card) {
+            const loc = card.querySelector('.dest-loc');
+            const region = loc ? regionFrom(loc.textContent) : '';
+            card.dataset.region = toSlug(region);
+
+            const exists = regions.some(function (item) { return item.slug === toSlug(region); });
+            if (region && !exists) {
+                regions.push({ label: region, slug: toSlug(region) });
+            }
+        });
+
+        regions.forEach(function (region) {
+            const button = document.createElement('button');
+            button.className = 'filter';
+            button.type = 'button';
+            button.dataset.filter = region.slug;
+            button.textContent = region.label;
+            button.setAttribute('aria-pressed', 'false');
+            filterBar.appendChild(button);
+        });
+
+        const buttons = Array.prototype.slice.call(filterBar.querySelectorAll('.filter'));
 
         buttons.forEach(function (button) {
             button.addEventListener('click', function () {
@@ -301,9 +339,8 @@
                 });
 
                 cards.forEach(function (card) {
-                    // data-category bisa berisi lebih dari satu kategori, mis. "bahari pantai"
-                    const categories = (card.dataset.category || '').split(/\s+/).filter(Boolean);
-                    const show = filter === 'all' || categories.indexOf(filter) !== -1;
+                    // data-region berisi wilayah destinasi, mis. "lampung-selatan"
+                    const show = filter === 'all' || card.dataset.region === filter;
                     card.classList.toggle('is-hidden', !show);
 
                     if (show) {
